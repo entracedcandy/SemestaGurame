@@ -6,7 +6,8 @@
     <title>Monitoring - Semesta Gurame</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
         :root {
             --bg: #0a0e27;
@@ -20,7 +21,6 @@
             --bg: #f0f4f8;
             --card: #ffffff;
             --muted: #1e293b;
-            --footer-bg: #0a3770;
         }
 
         body {
@@ -30,7 +30,6 @@
             transition: background 0.3s ease, color 0.3s ease;
         }
 
-        /* Animated gradient background */
         .animated-bg {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             background-size: 200% 200%;
@@ -47,7 +46,6 @@
             50% { background-position: 100% 50%; }
         }
 
-        /* Glassmorphism card */
         .glass-card {
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(10px);
@@ -61,7 +59,6 @@
             border: 1px solid rgba(255, 255, 255, 0.5);
         }
 
-        /* Modern card */
         .modern-card {
             background: var(--card);
             border: 1px solid rgba(100, 149, 237, 0.2);
@@ -91,7 +88,6 @@
             border-color: rgba(100, 149, 237, 0.5);
         }
 
-        /* Gauge improvements */
         .gauge-container {
             position: relative;
             width: 140px;
@@ -146,7 +142,6 @@
             letter-spacing: 1px;
         }
 
-        /* Floating animation */
         @keyframes float {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-10px); }
@@ -156,19 +151,6 @@
             animation: float 3s ease-in-out infinite;
         }
 
-        /* Shimmer effect */
-        @keyframes shimmer {
-            0% { background-position: -1000px 0; }
-            100% { background-position: 1000px 0; }
-        }
-
-        .shimmer {
-            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
-            background-size: 1000px 100%;
-            animation: shimmer 3s infinite;
-        }
-
-        /* Status badge */
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -197,20 +179,6 @@
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
 
-        /* Glow effect */
-        .glow-green {
-            box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
-        }
-
-        .glow-yellow {
-            box-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
-        }
-
-        .glow-red {
-            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
-        }
-
-        /* Footer Styles */
         .footer-new{
           position: relative;
           z-index: 1;
@@ -277,17 +245,6 @@
           transform: scale(1.08) rotate(2deg);
         }
 
-        .footer-icons img{
-          width:100px;
-          height:auto;
-          transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          filter: drop-shadow(0 4px 12px rgba(0,0,0,0.2));
-        }
-
-        .footer-icons img:hover {
-          transform: translateY(-5px);
-        }
-
         .social-icons {
           display: flex;
           gap: 10px;
@@ -323,10 +280,7 @@
 
 <body class="min-h-screen flex flex-col">
 
-<!-- PERBAIKAN: Hapus script redirect yang tidak perlu -->
-
 <script>
-// Load theme preference
 const pref = localStorage.getItem("sg_theme");
 if (pref === "light") {
     document.body.classList.add("light-mode");
@@ -344,7 +298,7 @@ if (pref === "light") {
             </div>
         </div>
         <div class="flex items-center space-x-4">
-            <div class="status-badge status-optimal">
+            <div id="system-status" class="status-badge status-optimal">
                 <span class="w-2 h-2 bg-green-400 rounded-full animate-ping absolute"></span>
                 <span class="w-2 h-2 bg-green-400 rounded-full"></span>
                 <span>System Online</span>
@@ -384,36 +338,54 @@ if (pref === "light") {
             <!-- pH Card -->
             <div class="modern-card rounded-3xl shadow-2xl p-8 flex flex-col items-center">
                 <div class="mb-4">
-                    <span class="status-badge status-optimal">Optimal</span>
+                    <span id="status-ph" class="status-badge status-optimal">Optimal</span>
                 </div>
-                <div id="gauge-ph" class="gauge-container mb-4"></div>
+                <div class="gauge-container mb-4">
+                    <svg class="gauge-svg" viewBox="0 0 140 140">
+                        <circle class="gauge-bg" cx="70" cy="70" r="55" fill="none" stroke-width="10"/>
+                        <circle id="ring-ph" class="gauge-progress" cx="70" cy="70" r="55" fill="none" stroke="#38bdf8" stroke-width="10"/>
+                    </svg>
+                    <div id="val-ph" class="gauge-value-text">0</div>
+                </div>
                 <div class="text-center">
                     <p class="text-lg font-bold" style="color:var(--muted)">pH Level</p>
-                    <p class="text-sm text-gray-500 mt-1">Tingkat Keasaman Air</p>
+                    <p class="text-sm text-gray-500 mt-1">Tingkat Keasaman Air ideal 6.5 - 7.5 </p>
                 </div>
             </div>
 
             <!-- Turbidity Card -->
             <div class="modern-card rounded-3xl shadow-2xl p-8 flex flex-col items-center">
                 <div class="mb-4">
-                    <span class="status-badge status-optimal">Optimal</span>
+                    <span id="status-ntu" class="status-badge status-optimal">Optimal</span>
                 </div>
-                <div id="gauge-turbidity" class="gauge-container mb-4"></div>
+                <div class="gauge-container mb-4">
+                    <svg class="gauge-svg" viewBox="0 0 140 140">
+                        <circle class="gauge-bg" cx="70" cy="70" r="55" fill="none" stroke-width="10"/>
+                        <circle id="ring-ntu" class="gauge-progress" cx="70" cy="70" r="55" fill="none" stroke="#fbbf24" stroke-width="10"/>
+                    </svg>
+                    <div id="val-ntu" class="gauge-value-text">0</div>
+                </div>
                 <div class="text-center">
                     <p class="text-lg font-bold" style="color:var(--muted)">Turbidity</p>
-                    <p class="text-sm text-gray-500 mt-1">Kejernihan Air</p>
+                    <p class="text-sm text-gray-500 mt-1">Kejernihan Air ideal < 50 (NTU)</p>
                 </div>
             </div>
 
             <!-- Temperature Card -->
             <div class="md:col-span-2 modern-card rounded-3xl shadow-2xl p-8 flex flex-col items-center">
                 <div class="mb-4">
-                    <span class="status-badge status-optimal">Optimal</span>
+                    <span id="status-temp" class="status-badge status-optimal">Optimal</span>
                 </div>
-                <div id="gauge-suhu" class="gauge-container mb-4"></div>
+                <div class="gauge-container mb-4">
+                    <svg class="gauge-svg" viewBox="0 0 140 140">
+                        <circle class="gauge-bg" cx="70" cy="70" r="55" fill="none" stroke-width="10"/>
+                        <circle id="ring-temp" class="gauge-progress" cx="70" cy="70" r="55" fill="none" stroke="#fb7185" stroke-width="10"/>
+                    </svg>
+                    <div id="val-temp" class="gauge-value-text">0°</div>
+                </div>
                 <div class="text-center">
                     <p class="text-lg font-bold" style="color:var(--muted)">Temperature</p>
-                    <p class="text-sm text-gray-500 mt-1">Suhu Air Kolam</p>
+                    <p class="text-sm text-gray-500 mt-1">Suhu Air Kolam ideal 25 - 30 (°C)</p>
                 </div>
             </div>
 
@@ -421,19 +393,25 @@ if (pref === "light") {
 
     </div>
 
+    <!-- Status Alert Box -->
+    <div id="alert-box" class="mt-8 p-6 rounded-2xl" style="display:none;">
+        <h3 id="alert-title" class="text-xl font-bold mb-2"></h3>
+        <p id="alert-desc" class="text-sm"></p>
+    </div>
+
     <!-- Info Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
         <div class="glass-card rounded-2xl p-6 text-center">
-            <div class="text-3xl font-bold text-green-400 mb-2">98%</div>
-            <p class="text-sm" style="color:var(--muted)">Sistem Berfungsi Normal</p>
+            <div class="text-3xl font-bold text-green-400 mb-2">Real-time</div>
+            <p class="text-sm" style="color:var(--muted)">Data Sensor Langsung</p>
         </div>
         <div class="glass-card rounded-2xl p-6 text-center">
             <div class="text-3xl font-bold text-blue-400 mb-2">24/7</div>
             <p class="text-sm" style="color:var(--muted)">Monitoring Berkelanjutan</p>
         </div>
         <div class="glass-card rounded-2xl p-6 text-center">
-            <div class="text-3xl font-bold text-purple-400 mb-2">100+</div>
-            <p class="text-sm" style="color:var(--muted)">Data Points Per Hari</p>
+            <div class="text-3xl font-bold text-purple-400 mb-2">Smart</div>
+            <p class="text-sm" style="color:var(--muted)">Fuzzy Mamdani Control</p>
         </div>
     </div>
 
@@ -483,78 +461,137 @@ if (pref === "light") {
 </footer>
 
 <script>
-const monitorData = {
-    ph: { value: 7, min: 6.0, max: 9.0 },
-    turbidity: { value: 15, min: 0, max: 50 },
-    suhu: { value: 28.5, min: 25, max: 32 }
+// CONFIG FIREBASE
+const firebaseConfig = {
+    apiKey: "AIzaSyBpmg1yigk5pNhRo4Xe2a1a84cXczGasYI",
+    databaseURL: "https://watermonitoring-e6eac-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
 
-function renderGauge(id, data, unit = "") {
-    const el = document.getElementById(id);
-    if (!el) return;
-
-    const radius = 55;
-    const circ = 2 * Math.PI * radius;
-    const norm = Math.min(Math.max(data.value, data.min), data.max);
-    const progress = (norm - data.min) / (data.max - data.min);
-    const offset = circ * (1 - progress);
-
-    let color = "#06b6d4";
-    let glowClass = "";
-    
-    if (id === "gauge-ph") {
-        if (norm >= 6.5 && norm <= 8.5) {
-            color = "#22c55e";
-            glowClass = "glow-green";
-        } else {
-            color = "#fbbf24";
-            glowClass = "glow-yellow";
-        }
-    }
-    
-    if (id === "gauge-turbidity") {
-        if (norm <= 20) {
-            color = "#3b82f6";
-            glowClass = "glow-green";
-        } else {
-            color = "#ef4444";
-            glowClass = "glow-red";
-        }
-    }
-    
-    if (id === "gauge-suhu") {
-        if (norm >= 26 && norm <= 30) {
-            color = "#22c55e";
-            glowClass = "glow-green";
-        } else {
-            color = "#ef4444";
-            glowClass = "glow-red";
-        }
-    }
-
-    el.innerHTML = `
-        <svg class="gauge-svg ${glowClass}" width="140" height="140" viewBox="0 0 140 140">
-            <circle class="gauge-bg" cx="70" cy="70" r="${radius}" stroke-width="14" fill="none"></circle>
-            <circle class="gauge-progress"
-                stroke="${color}"
-                cx="70" cy="70" r="${radius}"
-                stroke-width="14" fill="none"
-                stroke-dasharray="${circ}"
-                stroke-dashoffset="${offset}">
-            </circle>
-        </svg>
-        <div class="gauge-value-text">
-            ${data.value}${unit}
-        </div>
-    `;
+function updateRing(id, val, max) {
+    const ring = document.getElementById(id);
+    const circ = 2 * Math.PI * 55;
+    ring.style.strokeDasharray = circ;
+    const limitedVal = Math.min(val, max);
+    const offset = circ - (limitedVal / max) * circ;
+    ring.style.strokeDashoffset = offset;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    renderGauge("gauge-ph", monitorData.ph);
-    renderGauge("gauge-turbidity", monitorData.turbidity);
-    renderGauge("gauge-suhu", monitorData.suhu, "°C");
+function updateStatus(elementId, status) {
+    const el = document.getElementById(elementId);
+    el.className = 'status-badge';
+    if (status === 'optimal') {
+        el.classList.add('status-optimal');
+        el.textContent = 'Optimal';
+    } else if (status === 'warning') {
+        el.classList.add('status-warning');
+        el.textContent = 'Waspada';
+    } else {
+        el.classList.add('status-danger');
+        el.textContent = 'Bahaya';
+    }
+}
+
+// LOGIKA FUZZY MAMDANI UNTUK GURAME
+function fuzzyLogic(ph, temp, ntu) {
+    let bahaya = 0;
+    let alasan = [];
+    let phStatus = 'optimal', tempStatus = 'optimal', ntuStatus = 'optimal';
+
+    // Validasi pH (Ideal 6.5 - 7.5)
+    if (ph < 6.0 || ph > 9.0) { 
+        bahaya = 1; 
+        alasan.push("pH Buruk ("+ph+")"); 
+        phStatus = 'danger';
+    } else if (ph < 6.5 || ph > 7.5) { 
+        bahaya = Math.max(bahaya, 0.5); 
+        alasan.push("pH Tidak Ideal"); 
+        phStatus = 'warning';
+    }
+
+    // Validasi Suhu (Ideal 25-30)
+    if (temp < 22 || temp > 32) { 
+        bahaya = 1; 
+        alasan.push("Suhu Ekstrem ("+temp+"°C)"); 
+        tempStatus = 'danger';
+    } else if (temp < 25 || temp > 30) { 
+        bahaya = Math.max(bahaya, 0.5); 
+        alasan.push("Suhu Tidak Ideal"); 
+        tempStatus = 'warning';
+    }
+
+    // Validasi NTU (Ideal < 25)
+    if (ntu > 70) { 
+        bahaya = 1; 
+        alasan.push("Air Sangat Kotor"); 
+        ntuStatus = 'danger';
+    } else if (ntu > 50) { 
+        bahaya = Math.max(bahaya, 0.5); 
+        alasan.push("Kekeruhan Tinggi"); 
+        ntuStatus = 'warning';
+    }
+
+    updateStatus('status-ph', phStatus);
+    updateStatus('status-temp', tempStatus);
+    updateStatus('status-ntu', ntuStatus);
+
+    const alertBox = document.getElementById('alert-box');
+    const alertTitle = document.getElementById('alert-title');
+    const alertDesc = document.getElementById('alert-desc');
+
+    if (bahaya === 1) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(239, 68, 68, 0.2)';
+        alertBox.style.border = '1px solid rgba(239, 68, 68, 0.5)';
+        alertTitle.style.color = '#ef4444';
+        alertTitle.textContent = "⚠ BAHAYA!";
+        alertDesc.textContent = "Tindakan Segera Diperlukan: " + alasan.join(", ");
+    } else if (bahaya === 0.5) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(251, 191, 36, 0.2)';
+        alertBox.style.border = '1px solid rgba(251, 191, 36, 0.5)';
+        alertTitle.style.color = '#fbbf24';
+        alertTitle.textContent = "⚡ WASPADA";
+        alertDesc.textContent = "Perhatian Diperlukan: " + alasan.join(", ");
+    } else {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(34, 197, 94, 0.2)';
+        alertBox.style.border = '1px solid rgba(34, 197, 94, 0.5)';
+        alertTitle.style.color = '#22c55e';
+        alertTitle.textContent = "✓ KONDISI OPTIMAL";
+        alertDesc.textContent = "Kualitas air sangat baik untuk ikan gurame. Sistem berjalan normal.";
+    }
+}
+
+// LISTENER SENSOR
+db.ref('sensor').on('value', (snap) => {
+    const data = snap.val();
+    if(data) {
+        const ph = parseFloat(data.ph) || 0;
+        const temp = parseFloat(data.suhu) || 0;
+        const ntu = parseFloat(data.turbidity) || 0;
+
+        // Update Teks
+        document.getElementById('val-ph').innerText = ph.toFixed(1);
+        document.getElementById('val-temp').innerText = Math.round(temp) + "°";
+        document.getElementById('val-ntu').innerText = Math.round(ntu);
+
+        // Update Gauge Ring
+        updateRing('ring-ph', ph, 14);
+        updateRing('ring-temp', temp, 50);
+        updateRing('ring-ntu', ntu, 100);
+
+        // Hitung Status
+        fuzzyLogic(ph, temp, ntu);
+    }
+}, (error) => {
+    const alertBox = document.getElementById('alert-box');
+    alertBox.style.display = 'block';
+    alertBox.style.background = 'rgba(239, 68, 68, 0.2)';
+    document.getElementById('alert-title').textContent = "ERROR";
+    document.getElementById('alert-desc').textContent = "Gagal terhubung ke server: " + error.message;
 });
 </script>
-
 </body>
 </html>
